@@ -1,0 +1,18 @@
+# Environment variables
+.env
+
+# Go binaries
+*.exe
+*.out
+/bin/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
