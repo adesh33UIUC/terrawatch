@@ -1,27 +1,12 @@
-/*
-
-Architecture:
-NASA Client
-    |
-    |-- FetchEvents()
-            |
-            |-- Send HTTP GET request
-            |-- Check HTTP response status
-            |-- Decode JSON response
-            |-- Return []Event or an error
-
-*/
-
 package nasa
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
 )
-
-// const eventsURL = "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=100"
 
 type Client struct {
 	httpClient *http.Client
@@ -38,7 +23,21 @@ func NewClient() *Client {
 }
 
 func (c *Client) FetchEvents() ([]Event, error) {
-	resp, err := c.httpClient.Get(c.baseURL + "/events?status=open&limit=100")
+	return c.FetchEventsContext(context.Background())
+}
+
+func (c *Client) FetchEventsContext(ctx context.Context) ([]Event, error) {
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		c.baseURL+"/events?status=open&limit=100",
+		nil,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("creating NASA request: %w", err)
+	}
+
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("fetching NASA events: %w", err)
 	}
@@ -49,7 +48,6 @@ func (c *Client) FetchEvents() ([]Event, error) {
 	}
 
 	var result EventsResponse
-
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return nil, fmt.Errorf("decoding NASA response: %w", err)
 	}
