@@ -11,14 +11,16 @@ import (
 	"time"
 
 	"github.com/adesh33UIUC/terrawatch/internal/api"
+	"github.com/adesh33UIUC/terrawatch/internal/nasa"
 )
 
 func main() {
-	// Create the HTTP router.
+	nasaClient := nasa.NewClient()
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", api.HealthHandler)
+	mux.HandleFunc("/api/events", api.EventsHandler(nasaClient))
 
-	// Configure the HTTP server.
 	server := &http.Server{
 		Addr:              ":8080",
 		Handler:           mux,
@@ -28,7 +30,6 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	// Listen for interrupt and termination signals.
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -36,23 +37,18 @@ func main() {
 	)
 	defer stop()
 
-	// Start the HTTP server in a separate goroutine.
 	go func() {
 		log.Println("TerraWatch server starting on :8080")
 
 		err := server.ListenAndServe()
-
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("HTTP server error: %v", err)
 		}
 	}()
 
-	// Wait until a termination signal is received.
 	<-ctx.Done()
-
 	log.Println("Shutdown signal received")
 
-	// Allow active requests to finish within 10 seconds.
 	shutdownCtx, cancel := context.WithTimeout(
 		context.Background(),
 		10*time.Second,
