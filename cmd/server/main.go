@@ -68,7 +68,7 @@ func run() error {
 	// Set up HTTP routes.
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", api.HealthHandler)
-	mux.HandleFunc("/api/events", api.EventsHandler(nasaClient))
+	mux.HandleFunc("/api/events", api.EventsHandler(eventStore))
 
 	server := &http.Server{
 		Addr:              ":8080",

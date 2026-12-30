@@ -134,3 +134,38 @@ func (s *Store) UpsertEvent(ctx context.Context, event nasa.Event) error {
 
 	return nil
 }
+
+func (s *Store) ListEvents(ctx context.Context) ([]nasa.Event, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT raw_json
+		FROM events
+		ORDER BY last_seen_at DESC
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("querying events: %w", err)
+	}
+	defer rows.Close()
+
+	events := make([]nasa.Event, 0)
+
+	for rows.Next() {
+		var rawJSON []byte
+
+		if err := rows.Scan(&rawJSON); err != nil {
+			return nil, fmt.Errorf("scanning event: %w", err)
+		}
+
+		var event nasa.Event
+		if err := json.Unmarshal(rawJSON, &event); err != nil {
+			return nil, fmt.Errorf("decoding stored event: %w", err)
+		}
+
+		events = append(events, event)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating through events: %w", err)
+	}
+
+	return events, nil
+}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -8,17 +9,20 @@ import (
 	"github.com/adesh33UIUC/terrawatch/internal/nasa"
 )
 
-func EventsHandler(client *nasa.Client) http.HandlerFunc {
+type EventStore interface {
+	ListEvents(ctx context.Context) ([]nasa.Event, error)
+}
+
+func EventsHandler(eventStore EventStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		events, err := client.FetchEvents()
+		events, err := eventStore.ListEvents(r.Context())
 		if err != nil {
-			log.Printf("Failed to fetch NASA events: %v", err)
-			http.Error(w, "Failed to retrieve environmental events", http.StatusBadGateway)
+			log.Printf("Failed to retrieve stored events: %v", err)
+			http.Error(w, "Failed to retrieve environmental events", http.StatusInternalServerError)
 			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
 
 		if err := json.NewEncoder(w).Encode(events); err != nil {
 			log.Printf("Failed to encode events response: %v", err)
